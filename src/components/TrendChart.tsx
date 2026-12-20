@@ -35,8 +35,8 @@ export function TrendChart({ labels, series }: { labels: string[]; series: Serie
         }}>
         <defs>
           <linearGradient id={`g${id}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#4f9a14" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#4f9a14" stopOpacity="0" />
+            <stop offset="0%" stopColor="#1a55ec" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#1a55ec" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0, 25, 50, 75, 100].map((t) => (
@@ -48,13 +48,13 @@ export function TrendChart({ labels, series }: { labels: string[]; series: Serie
         {labels.map((l, i) => (
           <text key={i} x={x(i)} y={H - 10} textAnchor="middle" fontSize="11" fill="#8a9390">{l}</text>
         ))}
-        {b && <><path d={`${smooth(b)} L${b[b.length - 1][0]},${y(0)} L${b[0][0]},${y(0)} Z`} fill={`url(#g${id})`} /><path d={smooth(b)} fill="none" stroke="#4f9a14" strokeWidth="1.6" opacity="0.7" /></>}
+        {b && <><path d={`${smooth(b)} L${b[b.length - 1][0]},${y(0)} L${b[0][0]},${y(0)} Z`} fill={`url(#g${id})`} /><path d={smooth(b)} fill="none" stroke="#1a55ec" strokeWidth="1.6" opacity="0.7" /></>}
         {a && <path d={smooth(a)} fill="none" stroke="#171f1d" strokeWidth="2" />}
         {hasData && a && (
           <g>
             <line x1={x(active)} x2={x(active)} y1={T} y2={H - B} stroke="#171f1d" strokeOpacity="0.15" />
             <circle cx={x(active)} cy={a[active][1]} r="4" fill="#171f1d" />
-            {b && <circle cx={x(active)} cy={b[active][1]} r="4" fill="#4f9a14" />}
+            {b && <circle cx={x(active)} cy={b[active][1]} r="4" fill="#1a55ec" />}
             <g transform={`translate(${Math.min(W - 70, Math.max(L, x(active) - 30))},${Math.max(0, a[active][1] - 32)})`}>
               <rect width="60" height="22" rx="11" fill="#171f1d" />
               <text x="30" y="15" textAnchor="middle" fontSize="11" fill="#fff">{Math.round(series[0].data[active])}%</text>

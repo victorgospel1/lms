@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div className="no-print fixed bottom-5 right-5 z-[100] flex flex-col gap-2">
         {items.map((i) => (
-          <div key={i.id} className={`flex max-w-sm items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-lg ${i.kind === "ok" ? "bg-ink text-white" : "bg-red-600 text-white"}`}>
+          <div key={i.id} className={`toast-in flex max-w-sm items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-lg ${i.kind === "ok" ? "bg-ink text-white" : "bg-red-600 text-white"}`}>
             <i className={`fa-solid mt-0.5 ${i.kind === "ok" ? "fa-circle-check" : "fa-circle-exclamation"}`} />
             <span>{i.msg}</span>
           </div>

@@ -233,3 +233,36 @@ describe("profile photo and sessions", () => {
     void A;
   });
 });
+
+describe("documents", () => {
+  test("admins and teachers manage folders and files; everyone reads; permissions and cascade delete", async () => {
+    const { t, A, T, T2, S1, P } = await bootstrap();
+    const store = (n: string) => t.run(async (ctx) => ctx.storage.store(new Blob([n], { type: "application/pdf" })));
+    const f1 = await t.mutation(api.documents.createFolder, { token: T, name: "Term 1 Notes" });
+    await expect(t.mutation(api.documents.createFolder, { token: T, name: "term 1 notes" })).rejects.toThrow(/already exists/);
+    await expect(t.mutation(api.documents.createFolder, { token: S1, name: "Nope" })).rejects.toThrow(/permission/);
+    const sub = await t.mutation(api.documents.createFolder, { token: T, name: "Maths", parentId: f1 });
+    await t.mutation(api.documents.addDocument, { token: T, folderId: sub, name: "a.pdf", storageId: await store("a"), size: 10, mime: "application/pdf" });
+    await t.mutation(api.documents.addDocument, { token: A, name: "root.pdf", storageId: await store("r"), size: 20, mime: "application/pdf" });
+    await expect(t.mutation(api.documents.addDocument, { token: P, name: "x.pdf", storageId: await store("x"), size: 1, mime: "application/pdf" })).rejects.toThrow(/permission/);
+
+    const root = await t.query(api.documents.list, { token: S1 });
+    expect(root.canManage).toBe(false);
+    expect(root.folders).toHaveLength(1);
+    expect(root.folders[0]).toMatchObject({ name: "Term 1 Notes", fileCount: 1, subCount: 1 });
+    expect(root.files.map((f) => f.name)).toEqual(["root.pdf"]);
+    expect(root.files[0].url).toBeTruthy();
+    const inner = await t.query(api.documents.list, { token: P, folderId: sub });
+    expect(inner.path.map((p) => p.name)).toEqual(["Term 1 Notes", "Maths"]);
+    expect(inner.files).toHaveLength(1);
+
+    const doc = inner.files[0]._id;
+    await expect(t.mutation(api.documents.deleteDocument, { token: T2, documentId: doc })).rejects.toThrow(/added/);
+    await expect(t.mutation(api.documents.deleteFolder, { token: T2, folderId: f1 })).rejects.toThrow(/created/);
+    await t.mutation(api.documents.deleteFolder, { token: A, folderId: f1 });
+    const after = await t.query(api.documents.list, { token: A });
+    expect(after.folders).toHaveLength(0);
+    expect(after.files).toHaveLength(1);
+    expect(await t.run(async (ctx) => (await ctx.db.query("documents").collect()).length)).toBe(1);
+  });
+});

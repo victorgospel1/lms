@@ -141,4 +141,22 @@ export default defineSchema({
       status: v.union(v.literal("present"), v.literal("absent"), v.literal("late"), v.literal("excused")),
     })),
   }).index("by_class_date", ["classId", "date"]).index("by_class", ["classId"]),
+
+  folders: defineTable({
+    name: v.string(),
+    color: v.string(),
+    parentId: v.optional(v.id("folders")),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_parent", ["parentId"]),
+
+  documents: defineTable({
+    folderId: v.optional(v.id("folders")),
+    name: v.string(),
+    fileId: v.id("_storage"),
+    size: v.number(),
+    mime: v.string(),
+    addedBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_folder", ["folderId"]),
 });

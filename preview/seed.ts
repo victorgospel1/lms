@@ -75,6 +75,21 @@ export async function seed(t: any) {
     if ([0, 6].includes(dt.getDay())) continue;
     await t.mutation(api.attendance.save, { token: T, classId: cls["JSS 1"], date: dt.toISOString().slice(0, 10), records: jss1.map((s: any, i: number) => ({ studentId: s.id, status: (i * 3 + d) % 11 === 0 ? "absent" : (i + d) % 9 === 0 ? "late" : "present" })) });
   }
+  // documents: folders and a few files
+  const blob = async (txt: string, type: string) => t.run(async (ctx: any) => ctx.storage.store(new Blob([txt], { type })));
+  const mkF = async (name: string, color: string, parentId?: any) => t.mutation(api.documents.createFolder, { token: A, name, color, parentId });
+  const fNotes = await mkF("Term 1 Notes", "lime"), fSci = await mkF("Science Resources", "blue"), fForms = await mkF("School Forms", "yellow"), fTT = await mkF("Exam Timetables", "purple");
+  await mkF("Mathematics", "orange", fNotes); await mkF("English", "slate", fNotes);
+  const addD = async (folderId: any, name: string, mime: string, kb: number, tok: string) => t.mutation(api.documents.addDocument, { token: tok, folderId, name, storageId: await blob("x".repeat(40), mime), size: kb * 1024, mime });
+  await addD(fNotes, "Fractions-Revision-Notes.pdf", "application/pdf", 842, T);
+  await addD(fNotes, "Algebra-Worksheet.docx", "application/msword", 214, T);
+  await addD(fSci, "Photosynthesis-Diagram.png", "image/png", 318, T);
+  await addD(fSci, "Lab-Safety-Rules.pdf", "application/pdf", 96, A);
+  await addD(fForms, "Admission-Form-2027.pdf", "application/pdf", 410, A);
+  await addD(fTT, "First-Term-Exam-Timetable.xlsx", "application/vnd.ms-excel", 58, A);
+  await addD(undefined, "Welcome-Pack-2026.pdf", "application/pdf", 1536, A);
+  await addD(undefined, "School-Calendar.xlsx", "application/vnd.ms-excel", 72, A);
+  await addD(undefined, "Parents-Handbook.docx", "application/msword", 640, A);
   await t.run(async (ctx: any) => { for (const u of await ctx.db.query("users").collect()) if (u.username !== "stu0012") await ctx.db.patch(u._id, { mustChange: false }); });
   return { teacher: obi.username, student: students[0].username, parent: "par0001" };
 }

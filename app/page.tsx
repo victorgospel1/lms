@@ -7,6 +7,7 @@ import { api } from "../convex/_generated/api";
 import { useAuth } from "@/lib/auth";
 import { APP_NAME, ROLE_LABEL, type Role } from "@/lib/config";
 import { Logo } from "@/components/Shell";
+import { CountText, Reveal } from "@/components/motion";
 
 const PORTALS: { role: Role; icon: string; text: string }[] = [
   { role: "student", icon: "fa-user-graduate", text: "Do assignments, write CBTs and exams, see your grades instantly." },
@@ -40,7 +41,7 @@ export default function Home() {
   ));
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-white text-ink">
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 py-6 md:px-12">
+      <header className="anim-in mx-auto flex w-full max-w-7xl items-center justify-between gap-6 px-6 py-6 md:px-12">
         <Link href="/" aria-label={APP_NAME}><Logo size={20} /></Link>
         <nav className="hidden items-center gap-6 text-[12px] xl:flex">
           {NAV.map((n, i) => <Link key={n.label} href={n.href} className={i === 0 ? "font-medium" : "text-ink/70 transition hover:text-ink"}>{n.label}</Link>)}
@@ -50,7 +51,7 @@ export default function Home() {
 
       {/* hero */}
       <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-6 pb-12 pt-6 md:px-12 lg:grid-cols-[1fr_360px_1fr] lg:pt-12">
-        <div className="order-2 lg:order-1">
+        <div className="order-2 lg:order-1 [&>*]:anim-up [&>:nth-child(2)]:[animation-delay:.1s] [&>:nth-child(3)]:[animation-delay:.2s] [&>:nth-child(4)]:[animation-delay:.3s] [&>:nth-child(5)]:[animation-delay:.4s]">
           <p className="text-[17px] text-ink/80">Welcome to</p>
           <h1 className="font-display mt-1 text-[48px] font-semibold uppercase leading-[0.98] tracking-tight sm:text-[64px]">House on<br /><span className="text-ink/60">the Rock</span></h1>
           <p className="mt-5 max-w-xs text-[12px] leading-relaxed text-ink/60">Assignments, tests with instant grading, attendance and report cards for students, teachers and parents, all in one place.</p>
@@ -60,23 +61,20 @@ export default function Home() {
           )}
         </div>
 
-        <div className="relative order-1 mx-auto h-[420px] w-full max-w-[360px] lg:order-2 lg:h-[460px]">
+        <div className="anim-scale relative order-1 mx-auto h-[420px] w-full max-w-[360px] [animation-delay:.15s] lg:order-2 lg:h-[460px]">
+          <div className="float absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/good-job.png" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-full max-w-none -translate-x-[58%] select-none object-contain object-bottom" />
-          <div className="absolute right-2 top-12 flex flex-col gap-3">
-            {PORTALS.map((p) => (
-              <Link key={p.role} href={`/login/${p.role}`} aria-label={`${ROLE_LABEL[p.role]} login`} className="grid h-11 w-11 place-items-center rounded-full bg-light text-ink/80 transition hover:bg-accent"><i className={`fa-solid ${p.icon} text-sm`} /></Link>
-            ))}
           </div>
         </div>
 
-        <div className="order-3 lg:pl-4">
+        <div className="order-3 lg:pl-4 [&>*]:anim-up [&>:nth-child(2)]:[animation-delay:.15s] [&>:nth-child(3)]:[animation-delay:.25s] [&>:nth-child(4)]:[animation-delay:.35s] [&>:nth-child(5)]:[animation-delay:.45s]">
           <div className="border-l border-ink/30 pl-4 text-[15px] leading-snug text-ink/70">Built for the whole<br />school community</div>
           <p className="font-display mt-8 text-[38px] font-semibold uppercase leading-[1] tracking-tight sm:text-[44px]">Smart<br /><span className="text-ink/60">School</span></p>
           <div className="mt-8 flex items-center gap-2">
             <div className="flex -space-x-2">
-              {[["/good-job.png", "bg-[#c9f08a]"], ["/tried-best.png", "bg-[#6fb83a]"], ["/average.png", "bg-[#e6f6c8]"]].map(([src, bg]) => (
-                <span key={src} className={`relative h-9 w-9 overflow-hidden rounded-full border-2 border-white ${bg}`}>
+              {[["/good-job.png", "bg-[#ffd400]"], ["/tried-best.png", "bg-[#1a55ec]"], ["/average.png", "bg-[#ff8c42]"]].map(([src, bg]) => (
+                <span key={src} className={`transition hover:-translate-y-1 relative h-9 w-9 overflow-hidden rounded-full border-2 border-white ${bg}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" draggable={false} className="absolute left-1/2 top-[6%] h-[150%] max-w-none -translate-x-1/2 select-none object-contain object-top" />
                 </span>
@@ -89,7 +87,7 @@ export default function Home() {
       </section>
 
       {/* features ticker */}
-      <section id="features" className="border-y border-line py-6">
+      <section id="features" className="anim-in border-y border-line py-6 [animation-delay:.5s]">
         <div className="mx-auto flex max-w-7xl items-center gap-8 px-6 md:px-12">
           <p className="hidden shrink-0 text-[11px] leading-tight text-ink/70 sm:block">Everything<br />in one place</p>
           <div className="relative flex-1 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
@@ -100,33 +98,33 @@ export default function Home() {
 
       {/* about */}
       <section id="about" className="mx-auto grid w-full max-w-7xl items-center gap-10 px-6 py-16 md:px-12 lg:grid-cols-[1fr_1.1fr]">
-        <div>
+        <Reveal>
           <h2 className="font-display text-[28px] font-medium leading-snug tracking-tight sm:text-[34px]">We love helping classes learn together. <span className="text-ink/55">If you are ready to make school life easier, sign in and get started.</span></h2>
           <div className="mt-8 flex flex-wrap gap-8 text-[12px]">
             <Link href="/login/student" className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full border border-line"><i className="fa-solid fa-user-graduate text-xs" /></span><span><b className="block font-semibold">Students</b><span className="text-ink/60">Open the student portal</span></span></Link>
             <Link href="/login/teacher" className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full border border-line"><i className="fa-solid fa-chalkboard-user text-xs" /></span><span><b className="block font-semibold">Teachers</b><span className="text-ink/60">Open the teacher portal</span></span></Link>
           </div>
           <Link href="/login/student" className="mt-9 inline-flex items-center gap-2 rounded-full bg-ink px-8 py-3.5 text-[12px] font-medium text-white">Get started <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" /></Link>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="relative h-[220px] overflow-hidden rounded-3xl bg-[#e3e8e5] sm:h-[250px]">
+        </Reveal>
+        <Reveal delay={150} className="grid grid-cols-2 gap-4">
+          <div className="lift relative h-[220px] overflow-hidden rounded-3xl bg-[#e1e0e5] sm:h-[250px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/tried-best.png" alt="" draggable={false} className="absolute left-1/2 top-[4%] h-[190%] max-w-none -translate-x-1/2 select-none object-contain object-top" />
           </div>
-          <div className="relative h-[220px] overflow-hidden rounded-3xl bg-[#6fb83a] sm:h-[250px]">
+          <div className="lift relative h-[220px] overflow-hidden rounded-3xl bg-[#1a55ec] sm:h-[250px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/average.png" alt="" draggable={false} className="absolute left-1/2 top-[4%] h-[150%] max-w-none -translate-x-1/2 select-none object-contain object-top" />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* dark statement */}
-      <section className="bg-[#2b2d2f] text-white">
+      <section className="bg-[#1b2540] text-white">
         <div className="mx-auto max-w-7xl px-6 py-16 md:px-12 md:py-20">
-          <p className="font-display mx-auto max-w-3xl text-center text-[24px] font-medium leading-snug sm:text-[30px]">We are passionate about helping every student, teacher and parent stay on top of school life, <span className="text-white/55">with results you can trust.</span></p>
+          <Reveal><p className="font-display mx-auto max-w-3xl text-center text-[24px] font-medium leading-snug sm:text-[30px]">We are passionate about helping every student, teacher and parent stay on top of school life, <span className="text-white/55">with results you can trust.</span></p></Reveal>
           <div className="mt-14 grid gap-8 sm:grid-cols-3">
-            {STATS.map(([n, t]) => (
-              <div key={n} className="border-l border-white/30 pl-6"><p className="font-display text-5xl font-medium">{n}</p><p className="mt-2 text-xs text-white/70">{t}</p></div>
+            {STATS.map(([n, t], i) => (
+              <Reveal key={n} delay={i * 140} className="border-l border-white/30 pl-6"><p className="font-display text-5xl font-medium"><CountText text={n} /></p><p className="mt-2 text-xs text-white/70">{t}</p></Reveal>
             ))}
           </div>
         </div>
@@ -134,15 +132,17 @@ export default function Home() {
 
       <section id="portals" className="scroll-mt-4 bg-white">
         <div className="mx-auto max-w-7xl px-6 py-16 md:px-12 md:py-20">
-          <h2 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">Choose your portal</h2>
+          <Reveal><h2 className="font-display text-4xl font-medium tracking-tight sm:text-5xl">Choose your portal</h2></Reveal>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {PORTALS.map((p) => (
-              <Link key={p.role} href={`/login/${p.role}`} className="group flex h-full flex-col rounded-3xl border border-line bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-md">
+            {PORTALS.map((p, i) => (
+              <Reveal key={p.role} delay={i * 100} className="h-full">
+              <Link href={`/login/${p.role}`} className="lift group flex h-full flex-col rounded-3xl border border-line bg-white p-6">
                 <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mint text-brand"><i className={`fa-solid ${p.icon} text-lg`} /></span>
                 <p className="font-display mt-5 text-xl font-semibold leading-tight">{ROLE_LABEL[p.role]} login</p>
                 <p className="mt-2 min-h-[54px] text-[13px] leading-relaxed text-muted">{p.text}</p>
-                <span className="mt-5 flex items-center justify-between border-t border-line pt-4 text-sm font-medium">Sign in <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-ink transition group-hover:translate-x-0.5"><i className="fa-solid fa-arrow-right text-xs" /></span></span>
+                <span className="mt-5 flex items-center justify-between border-t border-line pt-4 text-sm font-medium">Sign in <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-ink transition group-hover:translate-x-1.5"><i className="fa-solid fa-arrow-right text-xs" /></span></span>
               </Link>
+              </Reveal>
             ))}
           </div>
         </div>

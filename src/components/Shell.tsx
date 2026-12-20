@@ -17,6 +17,7 @@ const NAV: Record<Role, { main: NavItem[]; other: NavItem[] }> = {
       { href: "/admin/users", label: "Users", icon: "fa-id-badge" },
       { href: "/admin/classes", label: "Classes & subjects", icon: "fa-school" },
       { href: "/admin/timetable", label: "Timetable", icon: "fa-calendar-days" },
+      { href: "/admin/documents", label: "Documents", icon: "fa-folder-open" },
       { href: "/admin/messages", label: "Messages", icon: "fa-comments" },
       { href: "/admin/reports", label: "Reports", icon: "fa-chart-column" },
     ],
@@ -29,6 +30,7 @@ const NAV: Record<Role, { main: NavItem[]; other: NavItem[] }> = {
       { href: "/teacher/assignments", label: "Assignments", icon: "fa-file-pen" },
       { href: "/teacher/cbts", label: "CBT & exams", icon: "fa-laptop-code" },
       { href: "/teacher/attendance", label: "Attendance", icon: "fa-clipboard-user" },
+      { href: "/teacher/documents", label: "Documents", icon: "fa-folder-open" },
       { href: "/teacher/reports", label: "Class reports", icon: "fa-chart-column" },
     ],
     other: [
@@ -43,6 +45,7 @@ const NAV: Record<Role, { main: NavItem[]; other: NavItem[] }> = {
       { href: "/student/assignments", label: "Assignments", icon: "fa-file-pen" },
       { href: "/student/cbts", label: "CBT & exams", icon: "fa-laptop-code" },
       { href: "/student/results", label: "My results", icon: "fa-award" },
+      { href: "/student/documents", label: "Documents", icon: "fa-folder-open" },
     ],
     other: [
       { href: "/student/timetable", label: "Timetable", icon: "fa-calendar-days" },
@@ -54,6 +57,7 @@ const NAV: Record<Role, { main: NavItem[]; other: NavItem[] }> = {
     main: [
       { href: "/parent", label: "Home", icon: "fa-gauge-high" },
       { href: "/parent/results", label: "Results & attendance", icon: "fa-award" },
+      { href: "/parent/documents", label: "Documents", icon: "fa-folder-open" },
     ],
     other: [
       { href: "/parent/timetable", label: "Timetable", icon: "fa-calendar-days" },
@@ -83,7 +87,7 @@ function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
       <nav className="flex-1 overflow-y-auto">
         <ul className="space-y-1">
           {nav.map((i) => (
-            <li key={i.href}>
+            <li key={i.href} className="anim-left">
               <Link href={i.href} onClick={onNavigate} className={cx("flex items-center gap-3.5 rounded-full px-5 py-2.5 text-[14px] transition", active(i.href) ? "bg-ink text-white" : "text-ink/80 hover:bg-black/[0.04]")}>
                 <span className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px]", active(i.href) ? "bg-accent text-ink" : "text-ink")}><i className={`fa-solid ${i.icon}`} /></span>
                 <span className="flex-1">{i.label}</span>
@@ -116,7 +120,7 @@ export function Page({ title, sub, actions, children }: { title: string; sub?: s
   const role = user?.role ?? "student";
   return (
     <div className="px-4 pb-24 pt-5 md:px-8 md:pb-12 md:pt-7">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="anim-in mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <IconButton icon="fa-bars" label="Menu" className="md:hidden" onClick={() => setMenu(!menu)} />
           <div>
@@ -249,7 +253,7 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
               <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl" onClick={(e) => e.stopPropagation()}><Sidebar role={role} onNavigate={() => setMenu(false)} /></aside>
             </div>
           )}
-          <main className="min-w-0 bg-white"><Boundary resetKey={path}>{children}</Boundary></main>
+          <main className="min-w-0 bg-white"><Boundary resetKey={path}><div key={path} className="page-in">{children}</div></Boundary></main>
         </div>
       </MenuCtx.Provider>
     </Unread.Provider>

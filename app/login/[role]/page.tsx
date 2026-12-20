@@ -26,18 +26,19 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
   useEffect(() => { if (user) router.replace(`/${user.role}`); }, [user, router]);
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col px-6 py-6 md:px-14">
         <Link href="/"><Logo /></Link>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <div className="anim-up mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           <p className="text-sm font-medium text-brand">{ROLE_LABEL[r]} portal</p>
           <h1 className="mt-2 text-3xl font-medium tracking-tight">Welcome back</h1>
           <p className="mt-2 text-sm text-muted">{HINT[r]}</p>
-          <form className="mt-8 space-y-4" onSubmit={async (e) => {
+          <form key={shakeKey} className={shakeKey ? "anim-shake mt-8 space-y-4" : "mt-8 space-y-4"} onSubmit={async (e) => {
             e.preventDefault(); setErr(""); setBusy(true);
-            try { await signIn(r, username, password); router.replace(`/${r}`); } catch (x) { setErr(errMsg(x)); setBusy(false); }
+            try { await signIn(r, username, password); router.replace(`/${r}`); } catch (x) { setErr(errMsg(x)); setBusy(false); setShakeKey((k) => k + 1); }
           }}>
             <Field label="Username"><Input value={username} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" required placeholder={r === "admin" ? "admin" : r === "teacher" ? "tch0001" : r === "student" ? "stu0001" : "par0001"} /></Field>
             <Field label="Password">
@@ -58,7 +59,7 @@ export default function Login() {
       </div>
       <div className="hidden items-center justify-center bg-light lg:flex">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/good-job.png" alt="" draggable={false} className="h-[72vh] max-h-[640px] w-auto select-none" />
+        <img src="/good-job.png" alt="" draggable={false} className="anim-right float h-[72vh] max-h-[640px] w-auto select-none" />
       </div>
     </div>
   );

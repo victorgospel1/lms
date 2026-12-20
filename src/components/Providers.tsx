@@ -3,6 +3,7 @@ import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { useEffect, useMemo } from "react";
 import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/Toast";
+import { Splash } from "@/components/Splash";
 
 /** If a JS chunk ever fails to load (stale cache after a restart), reload once instead of showing an error. */
 function useChunkRecovery() {
@@ -37,6 +38,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <ConvexProvider client={client}>
       <ToastProvider>
         <AuthProvider>{children}</AuthProvider>
+        <Splash />
       </ToastProvider>
     </ConvexProvider>
   );
