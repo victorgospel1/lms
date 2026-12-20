@@ -60,18 +60,13 @@ export default function Home() {
           )}
         </div>
 
-        <div className="relative order-1 mx-auto w-full max-w-[360px] lg:order-2">
-          <div className="rounded-3xl bg-white p-3 shadow-[0_20px_60px_-20px_rgba(23,31,29,.25)]">
-            <div className="relative aspect-[1/1.12] overflow-hidden rounded-2xl bg-[#d9e3dc]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/good-job.png" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-[94%] max-w-none -translate-x-1/2 select-none object-contain object-bottom" />
-              <div className="absolute right-3 top-6 flex flex-col gap-3">
-                {PORTALS.map((p) => (
-                  <Link key={p.role} href={`/login/${p.role}`} aria-label={`${ROLE_LABEL[p.role]} login`} className="grid h-10 w-10 place-items-center rounded-full bg-white/55 text-ink/80 backdrop-blur transition hover:bg-accent"><i className={`fa-solid ${p.icon} text-sm`} /></Link>
-                ))}
-              </div>
-            </div>
-            <p className="flex items-center justify-center gap-2 py-3 text-[13px]"><i className="h-1.5 w-1.5 rounded-full bg-accent" /> Portals open 24/7</p>
+        <div className="relative order-1 mx-auto h-[420px] w-full max-w-[360px] lg:order-2 lg:h-[460px]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/good-job.png" alt="" draggable={false} className="absolute bottom-0 left-1/2 h-full max-w-none -translate-x-[58%] select-none object-contain object-bottom" />
+          <div className="absolute right-2 top-12 flex flex-col gap-3">
+            {PORTALS.map((p) => (
+              <Link key={p.role} href={`/login/${p.role}`} aria-label={`${ROLE_LABEL[p.role]} login`} className="grid h-11 w-11 place-items-center rounded-full bg-light text-ink/80 transition hover:bg-accent"><i className={`fa-solid ${p.icon} text-sm`} /></Link>
+            ))}
           </div>
         </div>
 
