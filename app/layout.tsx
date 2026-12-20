@@ -8,6 +8,8 @@ import "@fontsource/poppins/800.css";
 import "@fontsource/urbanist/300.css";
 import "@fontsource/urbanist/400.css";
 import "@fontsource/urbanist/500.css";
+import "@fontsource/urbanist/600.css";
+import "@fontsource/urbanist/700.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
