@@ -12,6 +12,7 @@ import type * as reports from "../reports.js";
 import type * as dashboard from "../dashboard.js";
 import type * as files from "../files.js";
 import type * as documents from "../documents.js";
+import type * as chat from "../chat.js";
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   users: typeof users;
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   dashboard: typeof dashboard;
   files: typeof files;
   documents: typeof documents;
+  chat: typeof chat;
 }>;
 export declare const api: FilterApi<typeof fullApi, FunctionReference<any, "public">>;
 export declare const internal: FilterApi<typeof fullApi, FunctionReference<any, "internal">>;

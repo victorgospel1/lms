@@ -1,3 +1,3 @@
 "use client";
-import { MessagesView } from "@/components/shared";
-export default function P() { return <MessagesView />; }
+import { MessagesHub } from "@/components/MessagesHub";
+export default function P() { return <MessagesHub />; }

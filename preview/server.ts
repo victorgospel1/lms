@@ -27,6 +27,22 @@ http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+  // serve stored files (photos, documents) so attachments can be viewed in the preview
+  const m = req.method === "GET" && req.url?.match(/^\/storage\/(.+)$/);
+  if (m) {
+    try {
+      await ready;
+      const file: { type: string; b64: string } | null = await t.run(async (ctx: any) => {
+        const sha = decodeURIComponent(m[1]);
+        const f = (await ctx.db.system.query("_storage").collect()).find((x: any) => x.sha256 === sha);
+        const blob: Blob | null = f ? await ctx.storage.get(f._id) : null;
+        return blob ? { type: blob.type || "application/octet-stream", b64: Buffer.from(await blob.arrayBuffer()).toString("base64") } : null;
+      });
+      if (!file) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { "content-type": file.type });
+      return res.end(Buffer.from(file.b64, "base64"));
+    } catch (e) { console.log("storage err", String(e).slice(0, 200)); res.writeHead(404); return res.end(); }
+  }
   let body = "";
   for await (const c of req) body += c;
   try {
@@ -35,7 +51,7 @@ http.createServer(async (req, res) => {
     const kind = req.url?.slice(1);
     const value = kind === "query" ? await t.query(resolve(name), args) : await t.mutation(resolve(name), args);
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ value: value ?? null }));
+    res.end(JSON.stringify({ value: value ?? null }).replace(/https:\/\/some-deployment\.convex\.cloud\/api\/storage\/([^"?]+)[^"]*/g, "http://127.0.0.1:4000/storage/$1"));
   } catch (e) {
     const data = e instanceof ConvexError ? e.data : String((e as Error).message ?? e).slice(0, 300);
     res.writeHead(200, { "content-type": "application/json" });

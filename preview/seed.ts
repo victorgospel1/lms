@@ -90,6 +90,28 @@ export async function seed(t: any) {
   await addD(undefined, "Welcome-Pack-2026.pdf", "application/pdf", 1536, A);
   await addD(undefined, "School-Calendar.xlsx", "application/vnd.ms-excel", 72, A);
   await addD(undefined, "Parents-Handbook.docx", "application/msword", 640, A);
+  // chats: general rooms, a class room conversation with a photo and a document, a private chat, and a mail with a file
+  const fs = await import("node:fs"); const pth = await import("node:path");
+  const img = fs.readFileSync(pth.resolve(__dirname, "../public/average.png"));
+  const att = async (name: string, mime: string, bytes: any) => ({ storageId: await t.run(async (ctx: any) => ctx.storage.store(new Blob([bytes], { type: mime }))), name, size: bytes.length, mime });
+  await t.mutation(api.chat.ensureRooms, { token: A });
+  const tl = (await t.mutation(api.auth.login, { username: obi.username, password: "pass1234", role: "teacher" })).token;
+  const sl = (await t.mutation(api.auth.login, { username: students[0].username, password: "pass1234", role: "student" })).token;
+  const sl2 = (await t.mutation(api.auth.login, { username: students[1].username, password: "pass1234", role: "student" })).token;
+  const rooms = await t.query(api.chat.rooms, { token: tl });
+  for (const tk of [tl, sl2]) await t.mutation(api.chat.heartbeat, { token: tk });
+  for (const [n, rl] of [["Mrs. Ngozi Eze", "teacher"], ["Mr. Tunde Bello", "teacher"]] as const) { const un = (await t.run(async (ctx: any) => (await ctx.db.query("users").collect()).find((x: any) => x.name === n).username)); await t.mutation(api.chat.heartbeat, { token: (await t.mutation(api.auth.login, { username: un, password: "pass1234", role: rl })).token }); }
+  const jss1Room = rooms.find((r: any) => r.title === "JSS 1")._id, school = rooms.find((r: any) => r.title === "Everyone")._id;
+  await t.mutation(api.chat.send, { token: A, chatId: school, text: "Good morning everyone. Mid-term break starts on the 20th. Please check your timetables." });
+  await t.mutation(api.chat.send, { token: tl, chatId: jss1Room, text: "Here is the revision sheet for Friday's test." , attachments: [await att("Fractions-Revision-Sheet.pdf", "application/pdf", Buffer.from("%PDF-1.4 demo"))] });
+  await t.mutation(api.chat.send, { token: sl2, chatId: jss1Room, text: "Thank you sir! Is question 4 in the test?" });
+  await t.mutation(api.chat.send, { token: tl, chatId: jss1Room, text: "Yes, and this is the diagram you should study.", attachments: [await att("diagram.png", "image/png", img)] });
+  await t.mutation(api.chat.send, { token: sl, chatId: jss1Room, text: "Got it, thanks!" });
+  const dm = await t.mutation(api.chat.startDirect, { token: sl, userId: obi.id });
+  await t.mutation(api.chat.send, { token: sl, chatId: dm, text: "Good afternoon sir, please can I submit my assignment tomorrow morning?" });
+  await t.mutation(api.chat.send, { token: tl, chatId: dm, text: "Yes, that is fine. Bring it before first period." });
+  await t.mutation(api.chat.send, { token: sl, chatId: dm, text: "Thank you sir. Here is a photo of my draft.", attachments: [await att("draft.png", "image/png", img)] });
+  await t.mutation(api.messages.send, { token: A, audience: "role", toRole: "student", subject: "Revision timetable attached", body: "Please find the revision timetable attached.", attachments: [await att("Revision-Timetable.pdf", "application/pdf", Buffer.from("%PDF-1.4 demo")), await att("Cover.png", "image/png", img)] });
   await t.run(async (ctx: any) => { for (const u of await ctx.db.query("users").collect()) if (u.username !== "stu0012") await ctx.db.patch(u._id, { mustChange: false }); });
   return { teacher: obi.username, student: students[0].username, parent: "par0001" };
 }

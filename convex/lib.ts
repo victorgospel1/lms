@@ -114,3 +114,31 @@ export async function profileOf(ctx: QueryCtx, u: Doc<"users">) {
     createdAt: u.createdAt,
   };
 }
+
+export type Attachment = { storageId: Id<"_storage">; name: string; size: number; mime: string };
+const BLOCKED = /\.(exe|bat|cmd|com|scr|msi|js|jse|vbs|ps1|sh|jar|apk|dll|reg|lnk)$/i;
+const MAX_FILE = 15 * 1024 * 1024;
+
+/** Validates and tidies attachments sent from the client: at most 5, 15 MB each, no program files. */
+export function cleanAttachments(list: Attachment[] | undefined): Attachment[] {
+  const out: Attachment[] = [];
+  for (const a of list ?? []) {
+    const name = a.name.split(/[\\/]/).pop()!.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 120);
+    if (!name) return fail("A file is missing its name.");
+    if (BLOCKED.test(name)) return fail(`"${name}" cannot be sent. Program files are not allowed.`);
+    if (!(a.size >= 0) || a.size > MAX_FILE) return fail(`"${name}" is larger than 15 MB.`);
+    out.push({ storageId: a.storageId, name, size: Math.round(a.size), mime: (a.mime || "application/octet-stream").slice(0, 100) });
+  }
+  if (out.length > 5) return fail("You can send at most 5 files at a time.");
+  return out;
+}
+
+export async function withUrls(ctx: QueryCtx, list: Attachment[] | undefined) {
+  const out = [];
+  for (const a of list ?? []) out.push({ name: a.name, size: a.size, mime: a.mime, url: await ctx.storage.getUrl(a.storageId) });
+  return out;
+}
+
+export async function avatarOf(ctx: QueryCtx, u: Doc<"users"> | null) {
+  return u?.avatarId ? (await ctx.storage.getUrl(u.avatarId)) ?? undefined : undefined;
+}

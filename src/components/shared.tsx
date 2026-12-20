@@ -7,81 +7,127 @@ import { ROLE_LABEL, type Role } from "@/lib/config";
 import { fmtDateTime, useM, useQ } from "@/lib/hooks";
 import { uploadFile } from "@/lib/upload";
 import { Badge, Button, Card, Empty, Field, Input, Modal, Select, Spinner, Table, Textarea, Avatar, cx } from "./ui";
-import { Page } from "./Shell";
+import { MenuButton, Page } from "./Shell";
+import { AttachmentList, PendingFiles, useAttachments } from "./attachments";
 import { useToast } from "./Toast";
 
 /* ───────────── Messages ───────────── */
-export function MessagesView() {
+const msgDate = (t: number) => {
+  const d = new Date(t), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("en-GB", d.getFullYear() === n.getFullYear() ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "2-digit" });
+};
+
+export function MessagesView({ switcher }: { switcher?: React.ReactNode }) {
   const { user } = useAuth();
   const inbox = useQ(api.messages.inbox);
   const markRead = useM(api.messages.markRead);
   const markAll = useM(api.messages.markAllRead);
   const [sel, setSel] = useState<Id<"messages"> | null>(null);
-  const [tab, setTab] = useState<"inbox" | "sent">("inbox");
-  const [compose, setCompose] = useState(false);
-  const list = useMemo(() => (inbox ?? []).filter((m) => (tab === "sent" ? m.sent : !m.sent)), [inbox, tab]);
+  const [tab, setTab] = useState<"inbox" | "unread" | "sent">("inbox");
+  const [q, setQ] = useState("");
+  const [compose, setCompose] = useState<null | { userId?: Id<"users">; subject?: string }>(null);
+  const needle = q.trim().toLowerCase();
+  const list = useMemo(() => (inbox ?? []).filter((m) => (tab === "sent" ? m.sent : tab === "unread" ? !m.sent && !m.read : !m.sent))
+    .filter((m) => !needle || `${m.subject} ${m.body} ${m.fromName} ${m.to}`.toLowerCase().includes(needle)), [inbox, tab, needle]);
   const current = inbox?.find((m) => m._id === sel) ?? null;
   useEffect(() => { if (current && !current.read) markRead({ messageId: current._id }).catch(() => {}); }, [current, markRead]);
-  const unread = (inbox ?? []).filter((m) => !m.read).length;
+  const unread = (inbox ?? []).filter((m) => !m.sent && !m.read).length;
+  const tabs: ["inbox" | "unread" | "sent", string][] = [["inbox", "Inbox"], ["unread", unread ? `Unread (${unread})` : "Unread"], ["sent", "Sent"]];
   return (
-    <Page title="Messages" sub={user?.role === "admin" ? "Send announcements to everyone, a role, a class or one person." : "Your announcements and conversations."}
-      actions={<Button onClick={() => setCompose(true)}><i className="fa-solid fa-pen" /> New message</Button>}>
-      <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
-        <div>
-          <div className="mb-3 flex items-center justify-between">
-            <div className="inline-flex rounded-2xl bg-black/[0.04] p-1 text-sm">
-              {(["inbox", "sent"] as const).map((t) => (
-                <button key={t} onClick={() => setTab(t)} className={cx("rounded-xl px-4 py-1.5 capitalize", tab === t ? "bg-white font-medium shadow-sm" : "text-muted")}>{t}{t === "inbox" && unread > 0 ? ` (${unread})` : ""}</button>
-              ))}
+    <>
+      <div className="grid h-[calc(100vh-var(--bh,0px))] min-h-[520px] lg:grid-cols-[400px_1fr]">
+        {/* list pane */}
+        <div className={cx("flex min-h-0 flex-col border-r border-line", current && "hidden lg:flex")}>
+          <div className="px-5 pb-3 pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3"><MenuButton />{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo-mark.png" alt="" className="h-10 w-10 rounded-xl bg-light object-contain p-1" /><h1 className="font-display text-3xl font-medium tracking-tight">Messages</h1></div>
+              <div className="flex items-center gap-2">
+                {unread > 0 && <button aria-label="Mark all as read" title="Mark all as read" onClick={() => markAll({})} className="grid h-9 w-9 place-items-center rounded-full border border-line text-xs text-ink/70 transition hover:bg-light"><i className="fa-solid fa-check-double" /></button>}
+                <button aria-label="New message" title="New message" onClick={() => setCompose({})} className="grid h-9 w-9 place-items-center rounded-full bg-accent text-sm text-ink transition hover:brightness-95"><i className="fa-solid fa-pen" /></button>
+              </div>
             </div>
-            {unread > 0 && <button className="text-xs text-brand hover:underline" onClick={() => markAll({})}>Mark all read</button>}
+            {switcher}
+            <div className="relative mt-3">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-muted" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages" className="!rounded-full !pl-9" />
+            </div>
+            <div className="mt-3 flex rounded-full bg-light p-1 text-[13px]">
+              {tabs.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={cx("flex-1 rounded-full px-3 py-1.5 transition", tab === k ? "bg-white font-medium shadow-sm" : "text-muted hover:text-ink")}>{l}</button>)}
+            </div>
           </div>
-          {inbox === undefined ? <Spinner /> : list.length === 0 ? (
-            <Card><Empty icon="fa-comments" title={tab === "inbox" ? "No messages yet" : "You haven't sent anything"} hint="New announcements and replies will show up here." /></Card>
+          <div className="min-h-0 flex-1 overflow-y-auto border-t border-line">
+            {inbox === undefined ? <Spinner /> : list.length === 0 ? (
+              <Empty icon="fa-comments" title={needle ? "Nothing matches your search" : tab === "sent" ? "You haven't sent anything" : tab === "unread" ? "You're all caught up" : "No messages yet"} hint="New announcements and replies will show up here." />
+            ) : (
+              <ul className="rows-in">
+                {list.map((m) => {
+                  const unr = !m.sent && !m.read;
+                  return (
+                    <li key={m._id} className="border-b border-line">
+                      <button onClick={() => setSel(m._id)} className={cx("flex w-full items-start gap-3 px-5 py-4 text-left transition", sel === m._id ? "bg-light" : "hover:bg-light/60")}>
+                        <Avatar name={m.sent ? m.to : m.fromName} size={40} src={m.sent ? undefined : m.fromAvatar} />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2"><span className={cx("truncate text-[15px]", unr ? "font-semibold" : "font-medium")}>{m.sent ? `To: ${m.to}` : m.fromName}</span><span className="shrink-0 text-xs text-muted">{msgDate(m.createdAt)}</span></span>
+                          <span className={cx("mt-0.5 block truncate text-sm", unr ? "font-medium text-ink" : "text-ink/80")}>{m.subject}</span>
+                          <span className="mt-0.5 flex items-center justify-between gap-2"><span className="block truncate text-[13px] text-muted">{m.attachments.length > 0 && <i className="fa-solid fa-paperclip mr-1.5 text-[11px]" />}{m.body || m.attachments[0]?.name}</span>{unr && <span className="shrink-0 rounded-md bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">New</span>}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* reading pane */}
+        <div className={cx("flex min-h-0 flex-col", !current && "hidden lg:flex")}>
+          {!current ? (
+            <div className="grid flex-1 place-items-center p-6"><Empty icon="fa-envelope-open-text" title="Select a message to read it" /></div>
           ) : (
-            <ul className="space-y-2">
-              {list.map((m) => (
-                <li key={m._id}>
-                  <button onClick={() => setSel(m._id)} className={cx("flex w-full items-start gap-3 rounded-2xl border border-line bg-white p-4 text-left transition hover:shadow-sm", sel === m._id && "ring-2 ring-brand/40")}>
-                    <Avatar name={tab === "sent" ? m.to : m.fromName} size={38} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2"><span className={cx("truncate text-sm", !m.read ? "font-semibold" : "font-medium")}>{m.subject}</span>{!m.read && <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />}</span>
-                      <span className="block truncate text-xs text-muted">{tab === "sent" ? `To: ${m.to}` : m.fromName} · {fmtDateTime(m.createdAt)}</span>
-                      <span className="mt-1 line-clamp-1 block text-xs text-ink/60">{m.body}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className="flex items-center gap-1.5 border-b border-line px-5 py-3.5">
+                <button aria-label="Back" onClick={() => setSel(null)} className="grid h-10 w-10 place-items-center rounded-full text-ink/70 transition hover:bg-light"><i className="fa-solid fa-arrow-left" /></button>
+                {!current.sent && <button aria-label="Reply" title="Reply" onClick={() => setCompose({ userId: current.fromId, subject: /^re:/i.test(current.subject) ? current.subject : `Re: ${current.subject}` })} className="grid h-10 w-10 place-items-center rounded-full text-ink/70 transition hover:bg-light"><i className="fa-solid fa-reply" /></button>}
+                <button aria-label="Print" title="Print" onClick={() => window.print()} className="grid h-10 w-10 place-items-center rounded-full text-ink/70 transition hover:bg-light"><i className="fa-solid fa-print" /></button>
+              </div>
+              <div key={current._id} className="anim-up min-h-0 flex-1 overflow-y-auto px-6 py-6 md:px-10">
+                <div className="flex items-start gap-4">
+                  <Avatar name={current.fromName} size={52} src={current.fromAvatar} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1"><b className="text-lg font-semibold">{current.fromName}</b><span className="rounded-md bg-sky px-2 py-0.5 text-[11px] font-medium text-brand">{ROLE_LABEL[current.fromRole as Role]}</span></p>
+                    <p className="mt-0.5 text-sm text-muted">to {current.sent ? current.to : current.to === "Everyone" || /^All |^Class:/.test(current.to) ? current.to : "me"}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted">{fmtDateTime(current.createdAt)}</span>
+                </div>
+                <h2 className="font-display mt-8 text-[28px] font-medium leading-tight tracking-tight">{current.subject}</h2>
+                <p className="mt-6 max-w-2xl whitespace-pre-wrap text-[15px] leading-7 text-ink/90">{current.body}</p>
+                {current.attachments.length > 0 && (
+                  <div className="mt-8 max-w-2xl border-t border-line pt-5">
+                    <p className="mb-3 text-xs font-medium text-muted"><i className="fa-solid fa-paperclip mr-1.5" />{current.attachments.length} attachment{current.attachments.length === 1 ? "" : "s"}</p>
+                    <AttachmentList items={current.attachments} />
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
-        <Card className="min-h-80">
-          {!current ? <Empty icon="fa-envelope-open-text" title="Select a message to read it" /> : (
-            <div>
-              <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
-                <div>
-                  <h2 className="text-lg font-medium">{current.subject}</h2>
-                  <p className="mt-1 text-xs text-muted">From <b className="font-medium text-ink">{current.fromName}</b> ({ROLE_LABEL[current.fromRole as Role]}) · To {current.to} · {fmtDateTime(current.createdAt)}</p>
-                </div>
-                {!current.sent && user?.role !== "admin" && null}
-              </div>
-              <p className="whitespace-pre-wrap pt-4 text-sm leading-relaxed">{current.body}</p>
-            </div>
-          )}
-        </Card>
       </div>
-      <Compose open={compose} onClose={() => setCompose(false)} onSent={() => setTab("sent")} />
-    </Page>
+      <Compose open={compose !== null} reply={compose ?? undefined} onClose={() => setCompose(null)} onSent={() => setTab("sent")} />
+    </>
   );
 }
 
-function Compose({ open, onClose, onSent }: { open: boolean; onClose: () => void; onSent: () => void }) {
+function Compose({ open, reply, onClose, onSent }: { open: boolean; reply?: { userId?: Id<"users">; subject?: string }; onClose: () => void; onSent: () => void }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const isTeacher = user?.role === "teacher";
   const contacts = useQ(api.messages.contacts, open ? {} : "skip");
   const classes = useQ(api.academics.classOptions, open && (isAdmin || isTeacher) ? {} : "skip");
   const send = useM(api.messages.send);
+  const att = useAttachments();
+  const toast = useToast();
   const [aud, setAud] = useState<"all" | "role" | "class" | "user">(isAdmin ? "all" : "user");
   const [toRole, setToRole] = useState<Role>("student");
   const [classId, setClassId] = useState("");
@@ -93,17 +139,24 @@ function Compose({ open, onClose, onSent }: { open: boolean; onClose: () => void
     ? [{ v: "all", l: "Everyone" }, { v: "role", l: "All of one role" }, { v: "class", l: "A class" }, { v: "user", l: "One person" }]
     : isTeacher ? [{ v: "class", l: "A class I teach" }, { v: "user", l: "One person" }] : [{ v: "user", l: "One person" }];
   useEffect(() => { if (open && !opts.some((o) => o.v === aud)) setAud(opts[0].v); }, [open]); // eslint-disable-line
+  useEffect(() => {
+    if (!open) return;
+    if (reply?.userId) { setAud("user"); setUserId(reply.userId); }
+    if (reply?.subject !== undefined) setSubject(reply.subject);
+  }, [open, reply?.userId, reply?.subject]);
   return (
     <Modal open={open} onClose={onClose} title="New message" footer={
       <><Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button loading={busy} onClick={async () => {
           setBusy(true);
+          let files: Awaited<ReturnType<typeof att.upload>> = [];
+          try { files = await att.upload(); } catch (e) { toast(e instanceof Error ? e.message : "Upload failed. Please try again.", "err"); setBusy(false); return; }
           const ok = await send.run({
             audience: aud, toRole: aud === "role" ? toRole : undefined, toClassId: aud === "class" && classId ? (classId as Id<"classes">) : undefined,
-            toUserId: aud === "user" && userId ? (userId as Id<"users">) : undefined, subject, body,
+            toUserId: aud === "user" && userId ? (userId as Id<"users">) : undefined, subject, body, attachments: files.length ? files : undefined,
           }, "Message sent.");
           setBusy(false);
-          if (ok) { setSubject(""); setBody(""); onSent(); onClose(); }
+          if (ok) { setSubject(""); setBody(""); att.clear(); onSent(); onClose(); }
         }}><i className="fa-solid fa-paper-plane" /> Send</Button></>
     }>
       <div className="space-y-4">
@@ -124,6 +177,10 @@ function Compose({ open, onClose, onSent }: { open: boolean; onClose: () => void
         )}
         <Field label="Subject"><Input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} /></Field>
         <Field label="Message"><Textarea value={body} onChange={(e) => setBody(e.target.value)} rows={6} /></Field>
+        <div className="space-y-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2 text-sm transition hover:bg-light"><i className="fa-solid fa-paperclip" /> Attach images or documents<input type="file" multiple className="sr-only" onChange={(e) => { att.add(e.target.files); e.target.value = ""; }} /></label>
+          <PendingFiles files={att.files} remove={att.remove} />
+        </div>
       </div>
     </Modal>
   );

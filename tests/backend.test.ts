@@ -266,3 +266,72 @@ describe("documents", () => {
     expect(await t.run(async (ctx) => (await ctx.db.query("documents").collect()).length)).toBe(1);
   });
 });
+
+describe("chats and attachments", () => {
+  test("rooms, private chats, permissions, files, unread counts and mail attachments", async () => {
+    const { t, A, T, T2, S1, S2, P, classId, s1, tch } = await bootstrap();
+    const file = async (name: string, mime = "application/pdf", size = 1000) => ({ storageId: await t.run(async (ctx) => ctx.storage.store(new Blob([name], { type: mime }))), name, size, mime });
+    await t.mutation(api.chat.ensureRooms, { token: A });
+    await t.mutation(api.chat.ensureRooms, { token: A }); // idempotent
+
+    // everyone sees the school room; only class members see the class room
+    const sRooms = await t.query(api.chat.rooms, { token: S1 });
+    expect(sRooms.map((r) => r.title).sort()).toEqual(["Everyone", "JSS 1"]);
+    expect((await t.query(api.chat.rooms, { token: T2 })).map((r) => r.title)).toContain("JSS 1");
+    const school = sRooms.find((r) => r.title === "Everyone")!._id;
+    const cls = sRooms.find((r) => r.title === "JSS 1")!._id;
+
+    // posting text + a photo; unread counts for others
+    await t.mutation(api.chat.send, { token: S1, chatId: cls, text: "Hello class", attachments: [await file("pic.png", "image/png")] });
+    expect(await t.query(api.chat.unreadCount, { token: S2 })).toBe(1);
+    expect(await t.query(api.chat.unreadCount, { token: S1 })).toBe(0);
+    const msgs = await t.query(api.chat.messages, { token: S2, chatId: cls });
+    expect(msgs[0]).toMatchObject({ text: "Hello class", mine: false, senderName: "Chika" });
+    expect(msgs[0].attachments[0]).toMatchObject({ name: "pic.png", mime: "image/png" });
+    await t.mutation(api.chat.markRead, { token: S2, chatId: cls });
+    expect(await t.query(api.chat.unreadCount, { token: S2 })).toBe(0);
+
+    // presence: online users appear in the active strip for people allowed to chat with them
+    await t.mutation(api.chat.heartbeat, { token: T });
+    expect((await t.query(api.chat.active, { token: S1 })).map((x) => x.name)).toEqual(["Mr Obi"]);
+    expect(await t.query(api.chat.active, { token: S2 })).toHaveLength(1);
+    expect(await t.query(api.chat.active, { token: T })).toHaveLength(0);
+
+    // validation
+    await expect(t.mutation(api.chat.send, { token: S1, chatId: cls, text: "  " })).rejects.toThrow(/Write a message/);
+    await expect(t.mutation(api.chat.send, { token: S1, chatId: cls, text: "x", attachments: [await file("virus.exe")] })).rejects.toThrow(/not allowed/);
+    await expect(t.mutation(api.chat.send, { token: S1, chatId: cls, text: "x", attachments: [await file("big.pdf", "application/pdf", 20 * 1024 * 1024)] })).rejects.toThrow(/15 MB/);
+    await expect(t.mutation(api.chat.send, { token: P, chatId: school, text: "parents can post in the school room" })).resolves.toBeNull();
+
+    // private chat: student -> own teacher ok, student -> other student not, one chat per pair
+    const d1 = await t.mutation(api.chat.startDirect, { token: S1, userId: tch.id });
+    expect(await t.mutation(api.chat.startDirect, { token: T, userId: s1.id })).toBe(d1);
+    await expect(t.mutation(api.chat.startDirect, { token: S1, userId: (await t.query(api.auth.me, { token: S2 }))!._id })).rejects.toThrow(/cannot chat/);
+    await t.mutation(api.chat.send, { token: S1, chatId: d1, text: "Sir, a question" });
+    expect(await t.query(api.chat.messages, { token: T, chatId: d1 })).toHaveLength(1);
+    await expect(t.query(api.chat.messages, { token: S2, chatId: d1 })).rejects.toThrow(/access/);
+    await expect(t.mutation(api.chat.send, { token: T2, chatId: d1, text: "intruder" })).rejects.toThrow(/access/);
+    const tr = await t.query(api.chat.rooms, { token: T });
+    expect(tr.find((r) => r._id === d1)).toMatchObject({ title: "Chika", kind: "direct", unread: 1, lastText: "Sir, a question" });
+
+    // deleting: own always, others only admin (anyone) or teachers in general rooms
+    const mid = msgs[0]._id;
+    await expect(t.mutation(api.chat.deleteMessage, { token: S2, messageId: mid })).rejects.toThrow(/your own/);
+    await t.mutation(api.chat.deleteMessage, { token: T, messageId: mid }); // teacher in a general room
+    expect(await t.query(api.chat.messages, { token: S1, chatId: cls })).toHaveLength(0);
+    const dm = (await t.query(api.chat.messages, { token: S1, chatId: d1 }))[0]._id;
+    await expect(t.mutation(api.chat.deleteMessage, { token: T, messageId: dm })).rejects.toThrow(/your own/); // teachers can only moderate general rooms
+    await t.mutation(api.chat.deleteMessage, { token: S1, messageId: dm }); // the sender can delete their own
+  });
+
+  test("mail can carry attachments and rejects bad ones", async () => {
+    const { t, T, S1, s1 } = await bootstrap();
+    const f = async (name: string) => ({ storageId: await t.run(async (ctx) => ctx.storage.store(new Blob([name]))), name, size: 10, mime: "application/pdf" });
+    await t.mutation(api.messages.send, { token: T, audience: "user", toUserId: s1.id, subject: "Worksheet", body: "See attached", attachments: [await f("work.pdf")] });
+    await expect(t.mutation(api.messages.send, { token: T, audience: "user", toUserId: s1.id, subject: "x", body: "y", attachments: [await f("a.bat")] })).rejects.toThrow(/not allowed/);
+    const inbox = await t.query(api.messages.inbox, { token: S1 });
+    expect(inbox[0].attachments[0]).toMatchObject({ name: "work.pdf" });
+    // an attachment alone is enough body
+    await t.mutation(api.messages.send, { token: T, audience: "user", toUserId: s1.id, subject: "Only a file", body: "", attachments: [await f("only.pdf")] });
+  });
+});

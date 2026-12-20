@@ -2,11 +2,11 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { fail, requireUser, studentsOfClass, teacherClassIds } from "./lib";
+import { avatarOf, cleanAttachments, fail, requireUser, studentsOfClass, teacherClassIds, withUrls } from "./lib";
 
 const role = v.union(v.literal("admin"), v.literal("teacher"), v.literal("student"), v.literal("parent"));
 
-async function classIdsFor(ctx: QueryCtx, u: Doc<"users">): Promise<Id<"classes">[]> {
+export async function classIdsFor(ctx: QueryCtx, u: Doc<"users">): Promise<Id<"classes">[]> {
   if (u.role === "student") return u.classId ? [u.classId] : [];
   if (u.role === "teacher") return await teacherClassIds(ctx, u._id);
   if (u.role === "parent") {
@@ -47,7 +47,7 @@ export const inbox = query({
       if (m.audience === "class") to = `Class: ${(m.toClassId && (await ctx.db.get(m.toClassId))?.name) || "?"}`;
       if (m.audience === "user") to = (m.toUserId && (await ctx.db.get(m.toUserId))?.name) || "?";
       out.push({
-        _id: m._id, subject: m.subject, body: m.body, createdAt: m.createdAt, fromName: from?.name ?? "Unknown", fromRole: from?.role ?? "admin",
+        _id: m._id, subject: m.subject, body: m.body, createdAt: m.createdAt, fromId: m.fromId, fromAvatar: await avatarOf(ctx, from), attachments: await withUrls(ctx, m.attachments), fromName: from?.name ?? "Unknown", fromRole: from?.role ?? "admin",
         to, sent: m.fromId === u._id, read: m.fromId === u._id || reads.has(m._id),
       });
     }
@@ -120,10 +120,12 @@ export const send = mutation({
     token: v.string(), audience: v.union(v.literal("all"), v.literal("role"), v.literal("class"), v.literal("user")),
     toRole: v.optional(role), toClassId: v.optional(v.id("classes")), toUserId: v.optional(v.id("users")),
     subject: v.string(), body: v.string(),
+    attachments: v.optional(v.array(v.object({ storageId: v.id("_storage"), name: v.string(), size: v.number(), mime: v.string() }))),
   },
   handler: async (ctx, a) => {
     const u = await requireUser(ctx, a.token);
-    if (!a.subject.trim() || !a.body.trim()) return fail("Write a subject and a message.");
+    const files = cleanAttachments(a.attachments);
+    if (!a.subject.trim() || (!a.body.trim() && files.length === 0)) return fail("Write a subject and a message.");
     if (u.role !== "admin") {
       if (a.audience === "all" || a.audience === "role") return fail("Only administrators can message everyone.");
       if (a.audience === "class") {
@@ -142,12 +144,12 @@ export const send = mutation({
     return await ctx.db.insert("messages", {
       fromId: u._id, audience: a.audience, toRole: a.audience === "role" ? a.toRole : undefined,
       toClassId: a.audience === "class" ? a.toClassId : undefined, toUserId: a.audience === "user" ? a.toUserId : undefined,
-      subject: a.subject.trim(), body: a.body.trim(), createdAt: Date.now(),
+      subject: a.subject.trim(), body: a.body.trim(), attachments: files.length ? files : undefined, createdAt: Date.now(),
     });
   },
 });
 
-async function contactsFor(ctx: QueryCtx, u: Doc<"users">) {
+export async function contactsFor(ctx: QueryCtx, u: Doc<"users">) {
   const ids = new Set<Id<"users">>();
   for (const a of await ctx.db.query("users").withIndex("by_role", (q) => q.eq("role", "admin")).collect()) ids.add(a._id);
   if (u.role === "teacher") {

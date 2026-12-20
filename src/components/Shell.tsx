@@ -144,6 +144,12 @@ export function Page({ title, sub, actions, children }: { title: string; sub?: s
 
 const MenuCtx = createContext<[boolean, (v: boolean) => void]>([false, () => {}]);
 
+/** Hamburger that opens the sidebar drawer on phones. */
+export function MenuButton({ className }: { className?: string }) {
+  const [menu, setMenu] = useContext(MenuCtx);
+  return <IconButton icon="fa-bars" label="Menu" className={cx("md:hidden", className)} onClick={() => setMenu(!menu)} />;
+}
+
 class Boundary extends React.Component<{ children: React.ReactNode; resetKey: string }, { error: string | null }> {
   state = { error: null as string | null };
   static getDerivedStateFromError(e: unknown) { return { error: errMsg(e) }; }
@@ -231,13 +237,21 @@ export function Shell({ role, children }: { role: Role; children: React.ReactNod
   const [bannerOff, setBannerOff] = useState(false);
   useEffect(() => { try { if (sessionStorage.getItem("lms_banner") === "1") setBannerOff(true); } catch {} }, []);
   const bh = bannerOff || BANNER_MESSAGES.length === 0 ? "0px" : "60px";
-  const unread = useQ(api.messages.unreadCount, user && user.role === role && !user.mustChange ? {} : "skip") ?? 0;
+  const ready = user && user.role === role && !user.mustChange;
+  const unread = (useQ(api.messages.unreadCount, ready ? {} : "skip") ?? 0) + (useQ(api.chat.unreadCount, ready ? {} : "skip") ?? 0);
 
   useEffect(() => {
     if (user === null) router.replace(`/login/${role}`);
     else if (user && user.role !== role) router.replace(`/${user.role}`);
   }, [user, role, router]);
   useEffect(() => setMenu(false), [path]);
+  const beat = useM(api.chat.heartbeat);
+  useEffect(() => {
+    if (!ready) return;
+    beat({}).catch(() => {});
+    const id = setInterval(() => beat({}).catch(() => {}), 60_000);
+    return () => clearInterval(id);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!user || user.role !== role) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (user.mustChange) return <ForcePasswordChange />;

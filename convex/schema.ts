@@ -71,6 +71,7 @@ export default defineSchema({
     toUserId: v.optional(v.id("users")),
     subject: v.string(),
     body: v.string(),
+    attachments: v.optional(v.array(v.object({ storageId: v.id("_storage"), name: v.string(), size: v.number(), mime: v.string() }))),
     createdAt: v.number(),
   }),
   messageReads: defineTable({ messageId: v.id("messages"), userId: v.id("users") })
@@ -159,4 +160,28 @@ export default defineSchema({
     addedBy: v.id("users"),
     createdAt: v.number(),
   }).index("by_folder", ["folderId"]),
+
+  // live chats: "direct" = private between two people, "general" = school-wide (no classId) or a class room
+  chats: defineTable({
+    kind: v.union(v.literal("direct"), v.literal("general")),
+    classId: v.optional(v.id("classes")),
+    memberA: v.optional(v.id("users")),
+    memberB: v.optional(v.id("users")),
+    lastAt: v.number(),
+    lastText: v.string(),
+  }).index("by_kind", ["kind"]),
+
+  chatMessages: defineTable({
+    chatId: v.id("chats"),
+    senderId: v.id("users"),
+    text: v.string(),
+    attachments: v.array(v.object({ storageId: v.id("_storage"), name: v.string(), size: v.number(), mime: v.string() })),
+    createdAt: v.number(),
+  }).index("by_chat", ["chatId"]),
+
+  chatReads: defineTable({ chatId: v.id("chats"), userId: v.id("users"), lastReadAt: v.number() })
+    .index("by_chat_user", ["chatId", "userId"]).index("by_user", ["userId"]),
+
+  // who is online right now (refreshed by a heartbeat from the open app)
+  presence: defineTable({ userId: v.id("users"), lastSeen: v.number() }).index("by_user", ["userId"]),
 });

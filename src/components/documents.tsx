@@ -4,6 +4,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { fmtDate, useM, useQ } from "@/lib/hooks";
 import { uploadFile } from "@/lib/upload";
+import { fileIcon, fmtSize } from "@/lib/filetype";
 import { Avatar, Button, Confirm, Field, Input, Modal, Spinner, cx } from "./ui";
 import { Page } from "./Shell";
 import { useToast } from "./Toast";
@@ -15,20 +16,8 @@ const when = (t: number) => {
   if (m < 1440) return `${Math.floor(m / 60)}h ago`;
   return fmtDate(t);
 };
-const size = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+const size = fmtSize;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
-function fileIcon(name: string, mime: string) {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  if (ext === "pdf") return ["fa-file-pdf", "text-red-500", "bg-red-50"];
-  if (["doc", "docx", "odt", "rtf"].includes(ext)) return ["fa-file-word", "text-brand", "bg-sky"];
-  if (["xls", "xlsx", "csv", "ods"].includes(ext)) return ["fa-file-excel", "text-green-600", "bg-green-50"];
-  if (["ppt", "pptx", "odp"].includes(ext)) return ["fa-file-powerpoint", "text-orange-500", "bg-sand"];
-  if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext)) return ["fa-file-image", "text-purple-500", "bg-purple-50"];
-  if (mime.startsWith("video/")) return ["fa-file-video", "text-pink-500", "bg-pink-50"];
-  if (["zip", "rar", "7z"].includes(ext)) return ["fa-file-zipper", "text-amber-600", "bg-mint"];
-  return ["fa-file-lines", "text-ink/60", "bg-light"];
-}
 
 function FolderArt() {
   // eslint-disable-next-line @next/next/no-img-element
